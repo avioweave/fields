@@ -21,7 +21,7 @@
 <main>
   <canvas id="scene"></canvas>
   <aside>
-    <span class="badge">placeholder materials — not real crop textures</span>
+    <span class="badge">real per-patch PBR crop materials (Lewis's Taildrop drop)</span>
     <h1>AvioWeave Fields — segmentation demo</h1>
     <p class="lede">
       This is Lewis's "real patchwork, not one monolithic field" intent, proven
@@ -31,9 +31,10 @@
       &rarr; small-region merge &rarr; Moore-neighbor contour tracing &rarr;
       Douglas&ndash;Peucker simplification) finds the field boundaries, two
       synthetic property-line parcels optionally snap the nearest-matching
-      patches, and the result becomes a three.js ground patchwork — one flat
-      placeholder color per patch, standing in for whatever real PBR crop
-      materials Lewis's Taildrop drop brings later.
+      patches, and the result becomes a three.js ground patchwork — each
+      patch rendered with a <strong>real PBR crop material</strong> (base
+      color, normal and ORM maps) from Lewis's reviewed and resized Taildrop
+      drop, assigned so neighboring patches never repeat the same crop.
     </p>
     <div>Source image (synthetic, generated in this page) with traced patch outlines (white) and the two synthetic parcel polygons (red):</div>
     <canvas id="aerial"></canvas>

@@ -150,18 +150,30 @@ real crop texture).
 
 Lewis reported the current seed/fruit/package PBR materials elsewhere in
 the org (in `avioweave/garden` and `avioweave/plants`) are wrong, and is
-building real replacements himself. This repo's asset pipeline is built to
-receive his real PBR drops (Taildrop), review what's usable, and resize
-to sane file-size/dimension budgets before anything lands in `src/` or
-`docs/` — not to invent placeholder materials of its own.
+building real replacements himself. This repo's asset pipeline received
+his first real PBR drop for fields (4 Taildrop zips: ground-surface tile
+sets, a Field-Props.blend + bale/seed-sack GLBs, a second crop-PBR/proof
+set, and a seasonal ORM/height atlas) — reviewed in full, with a small
+representative sample (6 of 16 standing-crop canopy materials, resized
+512px/256px, ~5.5MB total added) wired into `src/materials.js` and the
+live demo's per-patch ground materials. See `REVIEW.md` for the full
+review: what was in each zip, what was selected vs. excluded and why,
+exact before/after sizes, and confirmation the raw drop was never
+committed. `Field-Props.blend` and its 24 bale/seed-sack GLBs are real and
+usable but out of scope for this pass (props, not ground material) —
+flagged in `REVIEW.md` as a natural follow-up once the demo scatters 3D
+props on patches.
 
 ## Status
 
 Core generator built and tested: real image-segmentation module
 (`src/segment.js`), independent parcel-polygon refinement path
-(`src/parcels.js`), 14 passing `node --test` tests, and a live three.js
-demo (`docs/index.html`) proving image-in / distinct-patch-ground-out end
-to end against a synthetic aerial-style test image. Still awaiting Lewis's
-real PBR material drop (placeholder flat colors stand in for now) and real
-aerial imagery / parcel data for Warren County specifically (see "Known
-gaps" above).
+(`src/parcels.js`), a real per-patch PBR material catalog
+(`src/materials.js`, 6 crops from Lewis's Taildrop drop), 22 passing
+`node --test` tests, and a live three.js demo (`docs/index.html`) proving
+image-in / distinct-patch-ground-out end to end against a synthetic
+aerial-style test image, each patch now rendered with a real crop PBR
+material (not a flat placeholder color). Still awaiting real aerial
+imagery / parcel data for Warren County specifically (see "Known gaps"
+above) and a wider crop-material selection / prop-scattering pass (see
+`REVIEW.md`).

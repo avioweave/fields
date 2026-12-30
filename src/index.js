@@ -31,6 +31,12 @@ export {
   refineWithParcels,
 } from './parcels.js';
 
+export {
+  MATERIAL_CATALOG,
+  SEASONAL_VARIANTS,
+  pickMaterialForPatch,
+} from './materials.js';
+
 // Node-only (uses `fs`/`pngjs`) — a separate named export path so browser
 // bundlers/import maps never have to resolve `node:fs`.
 export * as nodeIO from './load-node.js';

@@ -18,6 +18,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeBuffer, setPixel } from './src/pixelbuffer.js';
 import { segmentFieldImage, polygonArea } from './src/segment.js';
 import { normalizeParcels, refineWithParcels } from './src/parcels.js';
+import { MATERIAL_CATALOG, pickMaterialForPatch } from './src/materials.js';
 
 const IMG_SIZE = 256;
 const WORLD_SIZE = 400; // meters, arbitrary farm-scale ground plane
@@ -131,6 +132,12 @@ function drawAerialPreview() {
 }
 drawAerialPreview();
 
+// Assign each patch's real crop material up front (deterministic by patch
+// id) so the stats panel below and the 3D render agree on the same choice.
+for (const patch of refined) {
+  patch.materialId = pickMaterialForPatch(patch.id).id;
+}
+
 // --- stats panel ---------------------------------------------------------
 
 function fillStats() {
@@ -139,22 +146,25 @@ function fillStats() {
   lines.push(`segmentation: ${(t1 - t0).toFixed(1)}ms, parcel refine: ${(t2 - t1).toFixed(1)}ms`);
   lines.push(`${patches.length} patches recovered from a ${IMG_SIZE}x${IMG_SIZE}px synthetic image, k=6 clusters`);
   lines.push('');
-  lines.push('id  color(RGB placeholder)   area%   polygon pts  snapped-to-parcel');
+  lines.push('id  crop material              area%   polygon pts  snapped-to-parcel');
   for (const p of refined) {
     const areaPct = (p.areaFraction * 100).toFixed(1);
     lines.push(
-      `${String(p.id).padStart(2)}  rgb(${p.color.join(',')})`.padEnd(32) +
+      `${String(p.id).padStart(2)}  ${p.materialId}`.padEnd(32) +
       `${areaPct}%`.padEnd(8) + `${p.polygon.length}`.padEnd(13) +
       (p.snapped ? `yes -> ${p.matchedParcelId} (iou ${p.iou.toFixed(2)})` : 'no'),
     );
   }
+  lines.push('');
+  lines.push(`material catalog (${MATERIAL_CATALOG.length} real PBR crops, Lewis's Taildrop drop, resized -- see REVIEW.md):`);
+  lines.push(MATERIAL_CATALOG.map((m) => m.label).join(', '));
   el.textContent = lines.join('\n');
 }
 fillStats();
 
-// --- 3. Render the patchwork as a three.js ground, one placeholder-color
-//        material per patch (real crop textures land later from Lewis's
-//        PBR drop; these are deliberately flat swatches, no fake realism).
+// --- 3. Render the patchwork as a three.js ground, one REAL per-crop PBR
+//        material per patch (Lewis's Taildrop drop, reviewed + resized --
+//        see REVIEW.md -- not the old flat placeholder colors).
 
 const canvas3d = document.getElementById('scene');
 const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true });
@@ -189,6 +199,52 @@ function pixelToWorld(pt) {
   return [x, z];
 }
 
+// --- real per-patch PBR materials (Lewis's Taildrop drop, reviewed and
+//     resized -- see REVIEW.md) replace the old flat placeholder colors. ---
+
+const textureLoader = new THREE.TextureLoader();
+const textureCache = new Map(); // url -> THREE.Texture, so repeated crops share one GPU upload
+
+function loadCachedTexture(url, { srgb } = {}) {
+  if (textureCache.has(url)) return textureCache.get(url);
+  const tex = textureLoader.load(url);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+  textureCache.set(url, tex);
+  return tex;
+}
+
+function materialForPatch(patch, materialDef) {
+  const baseColorMap = loadCachedTexture(materialDef.baseColor, { srgb: true });
+  const normalMap = loadCachedTexture(materialDef.normalGL);
+  // orm.png packs Occlusion(R)/Roughness(G)/Metalness(B) in one texture --
+  // three.js samples each channel independently, so one load feeds all three.
+  const ormMap = loadCachedTexture(materialDef.orm);
+
+  // Real-world patch footprint varies a lot (areaFraction), but the crop
+  // canopy texture itself should repeat at a believable real-world scale
+  // rather than stretching one tile across the whole patch.
+  const approxPatchMeters = Math.max(8, Math.sqrt(Math.max(patch.areaFraction, 0.01)) * WORLD_SIZE);
+  const tileMeters = 18; // one texture tile ~= 18m of real crop canopy
+  const repeat = Math.max(1, Math.round(approxPatchMeters / tileMeters));
+  for (const tex of [baseColorMap, normalMap, ormMap]) {
+    tex.repeat.set(repeat, repeat);
+  }
+
+  return new THREE.MeshStandardMaterial({
+    map: baseColorMap,
+    normalMap,
+    normalScale: new THREE.Vector2(1, 1),
+    aoMap: ormMap,
+    roughnessMap: ormMap,
+    metalnessMap: ormMap,
+    roughness: 1,
+    metalness: 1, // metalnessMap's near-zero B channel drives the real per-pixel value
+    side: THREE.DoubleSide,
+  });
+}
+
 for (const patch of refined) {
   if (patch.polygon.length < 3) continue;
   const shape = new THREE.Shape();
@@ -201,13 +257,11 @@ for (const patch of refined) {
   // ShapeGeometry's "y" axis (our former shape-space Y) must map to world Z;
   // rotateX(-90deg) sends shape-Y -> world -Z, so flip Z back to match intent.
   geometry.scale(1, 1, -1);
-  const [r, g, b] = patch.color;
-  const material = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(r / 255, g / 255, b / 255),
-    roughness: 0.95,
-    metalness: 0.0,
-    side: THREE.DoubleSide,
-  });
+  // aoMap/second-UV-channel requirement in three.js: duplicate uv -> uv2.
+  geometry.setAttribute('uv2', geometry.getAttribute('uv'));
+
+  const materialDef = MATERIAL_CATALOG.find((m) => m.id === patch.materialId);
+  const material = materialForPatch(patch, materialDef);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.y = patch.snapped ? 0.08 : 0; // tiny lift so snapped patches are visibly distinguishable in wireframe mode
   group.add(mesh);
