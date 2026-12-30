@@ -1,0 +1,50 @@
+{
+  "name": "@avioweave/fields",
+  "version": "0.1.0",
+  "description": "AvioWeave Fields: farm-scale crop-field patchwork generator. Segments aerial imagery into distinct field patches by real color/texture discontinuity, with an independent parcel-polygon (property-line) refinement path. Part of the AvioWeave family.",
+  "type": "module",
+  "main": "src/index.js",
+  "private": true,
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "three": ">=0.170.0"
+  },
+  "devDependencies": {
+    "pngjs": "^7.0.0",
+    "three": "0.187.0"
+  },
+  "keywords": [
+    "avioweave",
+    "three",
+    "threejs",
+    "procedural",
+    "fields",
+    "crops",
+    "agriculture",
+    "computer-vision",
+    "segmentation",
+    "gis",
+    "flight-simulator"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/avioweave/fields.git"
+  },
+  "bugs": {
+    "url": "https://github.com/avioweave/fields/issues"
+  },
+  "homepage": "https://avioweave.github.io/fields/",
+  "license": "MIT"
+}

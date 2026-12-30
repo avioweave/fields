@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AvioWeave Fields: aerial-imagery field segmentation demo</title>
+<meta name="description" content="Real color/texture-discontinuity segmentation of a synthetic aerial image into distinct crop-field patches, rendered as a three.js ground patchwork.">
+<link rel="icon" href="../icon.svg" sizes="any" type="image/svg+xml">
+<link rel="stylesheet" href="demo.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<footer class="nav"><a href="https://avioweave.github.io/">&larr; AvioWeave</a></footer>
+<main>
+  <canvas id="scene"></canvas>
+  <aside>
+    <span class="badge">placeholder materials — not real crop textures</span>
+    <h1>AvioWeave Fields — segmentation demo</h1>
+    <p class="lede">
+      This is Lewis's "real patchwork, not one monolithic field" intent, proven
+      end to end: a synthetic aerial-style test image goes in, a real
+      color/texture-discontinuity computer-vision pipeline (box-blur denoise
+      &rarr; k-means color quantization &rarr; connected-component labeling
+      &rarr; small-region merge &rarr; Moore-neighbor contour tracing &rarr;
+      Douglas&ndash;Peucker simplification) finds the field boundaries, two
+      synthetic property-line parcels optionally snap the nearest-matching
+      patches, and the result becomes a three.js ground patchwork — one flat
+      placeholder color per patch, standing in for whatever real PBR crop
+      materials Lewis's Taildrop drop brings later.
+    </p>
+    <div>Source image (synthetic, generated in this page) with traced patch outlines (white) and the two synthetic parcel polygons (red):</div>
+    <canvas id="aerial"></canvas>
+    <pre id="stats"></pre>
+    <div class="legend">Drag to orbit, scroll to zoom. Thin dark lines mark every traced patch boundary in the 3D view too.</div>
+  </aside>
+</main>
+<script type="module" src="demo.js"></script>
+</body>
+</html>
